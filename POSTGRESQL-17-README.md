@@ -361,17 +361,11 @@ initdb \
 
 ```sql
 -- 创建数据
-CREATE DATABASE testdb_202612221354
+CREATE DATABASE gisdb
 ENCODING 'UTF8'
 LC_COLLATE 'zh_CN.UTF8'
 LC_CTYPE 'zh_CN.UTF8'
 TEMPLATE template0;
-
--- 切换到新建数据库
--- 进入psql模式
-\c ${database_name}
--- 检查当前连接的数据库信息
-\conninfo
 
 -- 核心基础（必须第一个）
 CREATE EXTENSION IF NOT EXISTS postgis;
@@ -404,6 +398,32 @@ FROM
 	pg_extension
 ORDER BY 
 	extname;
+
+-- 判断扩展是否有可用的新版本
+SELECT
+    e.extname,
+    e.extversion AS installed_version,
+    d.default_version AS available_version,
+    CASE
+        WHEN e.extversion <> d.default_version THEN '需要更新'
+        ELSE '已是默认版本'
+    END AS status
+FROM pg_extension e
+JOIN pg_available_extensions d
+  ON e.extname = d.name
+ORDER BY e.extname;
+
+-- 让 PostgreSQL 直接生成更新语句
+SELECT 'ALTER EXTENSION ' || e.extname || ' UPDATE;'
+FROM pg_extension e
+JOIN pg_available_extensions d
+  ON e.extname = d.name
+WHERE e.extversion <> d.default_version;
+
+-- 更新对应扩展
+ALTER EXTENSION postgis UPDATE;
+ALTER EXTENSION postgis_raster UPDATE;
+ALTER EXTENSION postgis_sfcgal UPDATE;
 
 -- 创建复制槽
 SELECT pg_create_physical_replication_slot('standby_126_slot');
