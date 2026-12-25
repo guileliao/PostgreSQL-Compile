@@ -399,6 +399,32 @@ FROM
 ORDER BY 
 	extname;
 
+-- 判断扩展是否有可用的新版本
+SELECT
+    e.extname,
+    e.extversion AS installed_version,
+    d.default_version AS available_version,
+    CASE
+        WHEN e.extversion <> d.default_version THEN '需要更新'
+        ELSE '已是默认版本'
+    END AS status
+FROM pg_extension e
+JOIN pg_available_extensions d
+  ON e.extname = d.name
+ORDER BY e.extname;
+
+-- 让 PostgreSQL 直接生成更新语句
+SELECT 'ALTER EXTENSION ' || e.extname || ' UPDATE;'
+FROM pg_extension e
+JOIN pg_available_extensions d
+  ON e.extname = d.name
+WHERE e.extversion <> d.default_version;
+
+-- 更新对应扩展
+ALTER EXTENSION postgis UPDATE;
+ALTER EXTENSION postgis_raster UPDATE;
+ALTER EXTENSION postgis_sfcgal UPDATE;
+
 -- 创建复制槽
 SELECT pg_create_physical_replication_slot('standby_126_slot');
 
